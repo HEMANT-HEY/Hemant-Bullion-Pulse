@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hemant Bullion Pulse — Live Gold &amp; Silver Market Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Animated Relatable Bullion Background -->
+  <div class="vault-backdrop" aria-hidden="true">
+    <div class="aurora aurora-gold"></div>
+    <div class="aurora aurora-silver"></div>
+    <div class="aurora aurora-amber"></div>
+    <div class="vault-grid"></div>
+    <canvas id="bullionCanvas"></canvas>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Top Live Market Ticker Bar -->
+  <div class="ticker-bar">
+    <div class="ticker-badge">
+      <span class="pulse-dot"></span>
+      <span>LIVE PULSE</span>
+    </div>
+    <div class="ticker-marquee-wrap">
+      <div class="ticker-track" id="topTickerTrack">
+        <span class="ticker-item">Connecting to live bullion feed...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="goldBarGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFF2B2" />
+                <stop offset="45%" stop-color="#F5C542" />
+                <stop offset="100%" stop-color="#A66E0E" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="44" height="44" rx="12" fill="rgba(245,197,66,0.08)" stroke="url(#goldBarGrad)" stroke-width="1.5" />
+            <path d="M12 31L16 17H32L36 31H12Z" fill="url(#goldBarGrad)" fill-opacity="0.22" stroke="url(#goldBarGrad)" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M8 24H15L18.5 15L23.5 31L27.5 20L30.5 24H40" stroke="#FFF2B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Hemant Bullion Pulse</h1>
+          <p>Real-Time Gold, Silver &amp; Global Spot Terminal</p>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#spot-pulse" class="nav-link active">Spot Pulse</a>
+        <a href="#live-rates" class="nav-link">Live Rates</a>
+        <a href="#coins-vault" class="nav-link">Coins &amp; Bars</a>
+        <a href="#calculator-panel" class="nav-link">Calculator</a>
+      </nav>
+
+      <div class="header-status">
+        <div class="stream-pill" id="streamStatusPill">
+          <span class="status-indicator" id="statusDot"></span>
+          <span id="streamStatusText">Connecting...</span>
+        </div>
+        <div class="clock-box">
+          <span class="clock-time" id="istClock">--:--:--</span>
+          <span class="clock-meta" id="tickMeta">Ticks: 0</span>
+        </div>
+        <button class="fx-toggle-btn" id="fxToggleBtn" type="button" title="Toggle background animation intensity">
+          <span>✦</span>
+          <span id="fxToggleLabel">Pulse FX</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container main-shell">
+    <!-- Hero Banner + Quick Market Summary -->
+    <section class="hero-strip">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="live-chip">LIVE STREAM · JODHPUR &amp; GLOBAL SPOT</span>
+          <span class="sync-time" id="lastSyncTime">Waiting for first tick...</span>
+        </div>
+        <h2>Precision Bullion Intelligence in <span class="gold-shimmer">Real Time</span></h2>
+        <p id="noticeBannerText">
+          Streaming live spot, MCX-linked futures, ready stock bullion rates, and 24K gold &amp; 999 silver coins directly from the market desk.
+        </p>
+      </div>
+
+      <div class="hero-kpi-grid" id="heroKpis">
+        <div class="kpi-card gold-accent">
+          <span class="kpi-label">Flagship Gold 995 JDR</span>
+          <strong class="kpi-value mono" id="kpiGoldPrice">--</strong>
+          <span class="kpi-sub" id="kpiGoldSub">Ready Stock · 3% GST Paid</span>
+        </div>
+        <div class="kpi-card silver-accent">
+          <span class="kpi-label">Silver Bank Peti 999.9</span>
+          <strong class="kpi-value mono" id="kpiSilverPrice">--</strong>
+          <span class="kpi-sub" id="kpiSilverSub">Ready Stock · 3% GST Paid</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Gold / Silver Ratio</span>
+          <strong class="kpi-value mono" id="kpiRatio">--</strong>
+          <span class="kpi-sub">XAUUSD ÷ XAGUSD Live</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Alerts Container (hidden if empty) -->
+    <div id="alertsBanner" class="alerts-banner hidden"></div>
+
+    <!-- Global Spot & Futures Pulse Cards -->
+    <section id="spot-pulse" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">INTERNATIONAL &amp; DOMESTIC BENCHMARKS</span>
+          <h3>Live Spot &amp; Futures Pulse</h3>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="pill-btn" id="toggleNextMonthBtn">Show Next-Month Futures</button>
+        </div>
+      </div>
+      <div class="spot-grid" id="spotGrid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Live Bullion Products Board -->
+    <section id="live-rates" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">REAL-TIME BULLION DESK</span>
+          <h3>Live Bullion Rates</h3>
+        </div>
+        <div class="board-controls">
+          <div class="filter-tabs" role="tablist" aria-label="Product Filters">
+            <button type="button" class="tab-btn active" data-filter="all">All Rates</button>
+            <button type="button" class="tab-btn" data-filter="featured">Featured JDR</button>
+            <button type="button" class="tab-btn" data-filter="gold">Gold</button>
+            <button type="button" class="tab-btn" data-filter="silver">Silver</button>
+          </div>
+          <div class="search-wrap">
+            <input type="search" id="productSearch" placeholder="Search product (e.g. 995, Chorsa, TDS)..." />
+          </div>
+          <div class="view-switch">
+            <button type="button" class="view-btn active" data-view="cards" title="Card View">Cards</button>
+            <button type="button" class="view-btn" data-view="table" title="Terminal Table View">Table</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="featuredBannerGrid" class="featured-grid"></div>
+      <div id="productsContainer" class="products-grid"></div>
+    </section>
+
+    <!-- Interactive Bullion Calculator & Coins Split -->
+    <section id="coins-vault" class="section-block split-layout">
+      <!-- Coins & Bars Showcase -->
+      <div class="glass-panel coins-panel">
+        <div class="panel-head">
+          <div>
+            <span class="section-kicker">MINTED BULLION</span>
+            <h3>Live Gold &amp; Silver Coins</h3>
+          </div>
+          <div class="filter-tabs small">
+            <button type="button" class="coin-tab active" data-coin-filter="all">All</button>
+            <button type="button" class="coin-tab" data-coin-filter="gold">Gold 24K</button>
+            <button type="button" class="coin-tab" data-coin-filter="silver">Silver</button>
+          </div>
+        </div>
+        <div class="coins-grid" id="coinsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Live Bullion Price Calculator -->
+      <aside id="calculator-panel" class="glass-panel calc-panel">
+        <div class="panel-head">
+          <div>
+            <span class="section-kicker">INSTANT ESTIMATOR</span>
+            <h3>Bullion Value Calculator</h3>
+          </div>
+          <label class="live-sync-toggle">
+            <input type="checkbox" id="calcLiveSync" checked />
+            <span>Live Sync</span>
+          </label>
+        </div>
+
+        <div class="calc-form">
+          <div class="form-group">
+            <label for="calcProductSelect">Select Live Bullion Item</label>
+            <select id="calcProductSelect"></select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="calcRateSide">Rate Side</label>
+              <select id="calcRateSide">
+                <option value="ask">SELL / ASK Rate</option>
+                <option value="bid">BUY / BID Rate</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="calcBaseUnit">Quote Basis</label>
+              <select id="calcBaseUnit">
+                <option value="auto">Auto (10g Gold / 1kg Silver)</option>
+                <option value="10g">Per 10 Grams</option>
+                <option value="1000g">Per 1 Kilogram</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="calcWeight">Quantity / Weight</label>
+              <input type="number" id="calcWeight" value="10" min="0" step="any" />
+            </div>
+            <div class="form-group">
+              <label for="calcUnit">Weight Unit</label>
+              <select id="calcUnit">
+                <option value="g">Grams (g)</option>
+                <option value="10g">10 Grams</option>
+                <option value="tola">Tola (11.664g)</option>
+                <option value="kg">Kilograms (kg)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="calcMaking">Premium / Making (₹ total)</label>
+              <input type="number" id="calcMaking" value="0" step="any" />
+            </div>
+            <div class="form-group checkbox-group">
+              <label class="check-label">
+                <input type="checkbox" id="calcAddGst" />
+                <span>Add 3% GST</span>
+              </label>
+              <small id="calcGstNote">Rate may already include 3% GST</small>
+            </div>
+          </div>
+
+          <div class="calc-result-box">
+            <div class="calc-line">
+              <span>Live Unit Rate</span>
+              <strong class="mono" id="calcUnitRate">--</strong>
+            </div>
+            <div class="calc-line">
+              <span>Per Gram Equivalent</span>
+              <strong class="mono" id="calcPerGram">--</strong>
+            </div>
+            <div class="calc-line">
+              <span>Base Metal Value</span>
+              <strong class="mono" id="calcBaseTotal">--</strong>
+            </div>
+            <div class="calc-line" id="calcGstRow">
+              <span>GST (3%)</span>
+              <strong class="mono" id="calcGstAmount">₹0</strong>
+            </div>
+            <div class="calc-total">
+              <span>Estimated Total</span>
+              <strong class="mono gold-shimmer" id="calcGrandTotal">--</strong>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hemant Bullion Pulse</strong> · Real-Time Gold &amp; Silver Market Monitor
+      </div>
+      <div class="footer-note">
+        Live Precious Metals &amp; Bullion Terminal
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+
