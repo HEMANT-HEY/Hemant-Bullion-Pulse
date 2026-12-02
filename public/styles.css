@@ -1410,6 +1410,207 @@ body.calm-fx .vault-grid {
 }
 
 /* =========================================================
+   Banner Ads (Top, Mid & Bottom Slots)
+   ========================================================= */
+.ad-banner-slot {
+  width: 100%;
+  position: relative;
+}
+
+.ad-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(115deg, rgba(28, 23, 12, 0.9), rgba(13, 16, 28, 0.92) 55%, rgba(26, 22, 14, 0.9));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.15rem;
+  min-height: 88px;
+}
+
+.ad-card.silver-theme {
+  border-color: var(--border-silver);
+  background: linear-gradient(115deg, rgba(20, 26, 38, 0.9), rgba(11, 14, 22, 0.94) 55%, rgba(22, 28, 40, 0.9));
+}
+
+.ad-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 242, 178, 0.08) 48%, transparent 65%);
+  transform: translateX(-100%);
+  animation: adSheen 6.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes adSheen {
+  0%, 35% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(120%); }
+}
+
+.ad-left {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  min-width: 0;
+}
+
+.ad-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  background: linear-gradient(145deg, rgba(245, 197, 66, 0.24), rgba(166, 110, 14, 0.14));
+  border: 1px solid rgba(245, 197, 66, 0.35);
+}
+
+.ad-card.silver-theme .ad-icon {
+  background: linear-gradient(145deg, rgba(203, 213, 225, 0.22), rgba(100, 116, 139, 0.14));
+  border-color: rgba(203, 213, 225, 0.35);
+}
+
+.ad-copy {
+  min-width: 0;
+}
+
+.ad-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.ad-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.16);
+  border: 1px solid rgba(245, 197, 66, 0.35);
+  color: var(--gold-300);
+}
+
+.ad-sponsor {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ad-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--gold-100);
+  line-height: 1.25;
+}
+
+.ad-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+
+.ad-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.ad-cta {
+  text-decoration: none;
+  padding: 0.52rem 1.05rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-300), var(--gold-500));
+  color: #090b12;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(245, 197, 66, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ad-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(245, 197, 66, 0.4);
+}
+
+.ad-dots {
+  display: inline-flex;
+  gap: 5px;
+  margin-right: 4px;
+}
+
+.ad-dot-btn {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ad-dot-btn.active {
+  width: 18px;
+  background: var(--gold-400);
+}
+
+.ad-close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.ad-close-btn:hover {
+  background: rgba(255, 91, 110, 0.2);
+  border-color: rgba(255, 91, 110, 0.45);
+  color: #fff;
+}
+
+.ad-image-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-gold);
+  background: rgba(10, 12, 20, 0.85);
+}
+
+.ad-image-wrap img {
+  display: block;
+  width: 100%;
+  max-height: 120px;
+  object-fit: cover;
+}
+
+.ad-image-wrap .ad-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(6, 7, 12, 0.78);
+}
+
+/* =========================================================
    Footer & Toast
    ========================================================= */
 .site-footer {
@@ -1485,6 +1686,14 @@ body.calm-fx .vault-grid {
   }
   .search-wrap input {
     min-width: 100%;
+  }
+  .ad-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ad-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 

@@ -2,6 +2,81 @@
   'use strict';
 
   // =========================================================
+  // Banner Ads Configuration
+  // Customize each slot ("top", "mid", "bottom"):
+  //   type: 'promo'  -> rotating built-in banner slides
+  //   type: 'image'  -> { type: 'image', imageUrl, href, alt }
+  //   type: 'html'   -> { type: 'html', html: '<ins class="adsbygoogle"...></ins>' }
+  // =========================================================
+  const BANNER_ADS = {
+    top: {
+      type: 'promo',
+      slides: [
+        {
+          badge: 'SPONSORED',
+          sponsor: 'Hemant Bullion Vault',
+          icon: '🪙',
+          title: '24K Hallmarked Gold Coins & 999.9 Fine Silver Bars',
+          desc: 'Instant live-linked pricing with transparent spreads across 1g to 1kg mint editions.',
+          ctaText: 'View Live Coins',
+          ctaHref: '#coins-vault',
+          theme: 'gold',
+        },
+        {
+          badge: 'PARTNER AD',
+          sponsor: 'Bullion Desk Pro',
+          icon: '📊',
+          title: 'Instant GST & Weight Estimator for Gold & Silver Trades',
+          desc: 'Calculate exact 10g, Tola, and Kilogram totals synced to real-time market ticks.',
+          ctaText: 'Open Calculator',
+          ctaHref: '#calculator-panel',
+          theme: 'silver',
+        },
+      ],
+    },
+    mid: {
+      type: 'promo',
+      slides: [
+        {
+          badge: 'PROMOTED',
+          sponsor: 'MCX & Global Spot Alerts',
+          icon: '⚡',
+          title: 'Track XAU/USD, XAG/USD & Domestic JDR Rates Side-by-Side',
+          desc: 'Switch between Card Grid and Terminal Table views with millisecond tick flash indicators.',
+          ctaText: 'Explore All Rates',
+          ctaHref: '#live-rates',
+          theme: 'gold',
+        },
+        {
+          badge: 'ADVERTISE',
+          sponsor: 'Prime Placement · 970×90',
+          icon: '✨',
+          title: 'Showcase Your Jewellery, Refinery, or Bullion Brand Here',
+          desc: 'High-visibility banner placement seen by active gold & silver traders all day.',
+          ctaText: 'Feature Banner',
+          ctaHref: '#top',
+          theme: 'silver',
+        },
+      ],
+    },
+    bottom: {
+      type: 'promo',
+      slides: [
+        {
+          badge: 'FEATURED PARTNER',
+          sponsor: 'Secure Assay & Storage',
+          icon: '🏛️',
+          title: 'Certified 995 & 999.9 Purity Standards — Built for Bullion Buyers',
+          desc: 'Compare ready stock bullion rates and minted coins in real time on Hemant Bullion Pulse.',
+          ctaText: 'Back to Spot Pulse',
+          ctaHref: '#spot-pulse',
+          theme: 'gold',
+        },
+      ],
+    },
+  };
+
+  // =========================================================
   // Application State
   // =========================================================
   const state = {
@@ -1305,10 +1380,136 @@
   }
 
   // =========================================================
+  // Banner Ads Renderer & Auto-Rotation
+  // =========================================================
+  function initBannerAds() {
+    const slotState = { top: 0, mid: 0, bottom: 0 };
+    const dismissed = new Set();
+    const paused = new Set();
+
+    function renderSlot(slotKey) {
+      const container = document.querySelector(`.ad-banner-slot[data-slot="${slotKey}"]`);
+      if (!container) return;
+      if (dismissed.has(slotKey)) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      const cfg = BANNER_ADS[slotKey];
+      if (!cfg) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      if (cfg.type === 'html' && cfg.html) {
+        container.innerHTML = `
+          <div class="ad-card">
+            <div style="flex:1;min-width:0;">${cfg.html}</div>
+            <button type="button" class="ad-close-btn" data-ad-close="${slotKey}" title="Hide ad" aria-label="Hide ad">×</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (cfg.type === 'image' && cfg.imageUrl) {
+        container.innerHTML = `
+          <div class="ad-image-wrap">
+            <a href="${escapeHtml(cfg.ctaHref || '#')}" target="_blank" rel="noopener sponsored">
+              <img src="${escapeHtml(cfg.imageUrl)}" alt="${escapeHtml(cfg.alt || 'Sponsored Banner')}" loading="lazy" />
+            </a>
+            <button type="button" class="ad-close-btn" data-ad-close="${slotKey}" title="Hide ad" aria-label="Hide ad">×</button>
+          </div>
+        `;
+        return;
+      }
+
+      const slides = Array.isArray(cfg.slides) ? cfg.slides : [];
+      if (slides.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      const idx = slotState[slotKey] % slides.length;
+      const slide = slides[idx];
+      const themeCls = slide.theme === 'silver' ? 'silver-theme' : '';
+      const dotsHtml =
+        slides.length > 1
+          ? `<div class="ad-dots">${slides
+              .map(
+                (_, i) =>
+                  `<button type="button" class="ad-dot-btn ${i === idx ? 'active' : ''}" data-ad-dot="${slotKey}:${i}" aria-label="Slide ${
+                    i + 1
+                  }"></button>`
+              )
+              .join('')}</div>`
+          : '';
+
+      container.innerHTML = `
+        <div class="ad-card ${themeCls}">
+          <div class="ad-left">
+            <div class="ad-icon" aria-hidden="true">${escapeHtml(slide.icon || '🪙')}</div>
+            <div class="ad-copy">
+              <div class="ad-meta-row">
+                <span class="ad-badge">${escapeHtml(slide.badge || 'SPONSORED')}</span>
+                <span class="ad-sponsor">${escapeHtml(slide.sponsor || '')}</span>
+              </div>
+              <div class="ad-title">${escapeHtml(slide.title || '')}</div>
+              <div class="ad-desc">${escapeHtml(slide.desc || '')}</div>
+            </div>
+          </div>
+          <div class="ad-actions">
+            ${dotsHtml}
+            <a href="${escapeHtml(slide.ctaHref || '#')}" class="ad-cta">${escapeHtml(slide.ctaText || 'Learn More')}</a>
+            <button type="button" class="ad-close-btn" data-ad-close="${slotKey}" title="Hide ad" aria-label="Hide ad">×</button>
+          </div>
+        </div>
+      `;
+    }
+
+    ['top', 'mid', 'bottom'].forEach((slotKey) => {
+      renderSlot(slotKey);
+      const container = document.querySelector(`.ad-banner-slot[data-slot="${slotKey}"]`);
+      if (container) {
+        container.addEventListener('mouseenter', () => paused.add(slotKey));
+        container.addEventListener('mouseleave', () => paused.delete(slotKey));
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const closeBtn = e.target.closest('[data-ad-close]');
+      if (closeBtn) {
+        const key = closeBtn.dataset.adClose;
+        dismissed.add(key);
+        renderSlot(key);
+        return;
+      }
+      const dotBtn = e.target.closest('[data-ad-dot]');
+      if (dotBtn) {
+        const [key, idxStr] = dotBtn.dataset.adDot.split(':');
+        slotState[key] = Number(idxStr) || 0;
+        renderSlot(key);
+      }
+    });
+
+    setInterval(() => {
+      ['top', 'mid', 'bottom'].forEach((slotKey) => {
+        if (dismissed.has(slotKey) || paused.has(slotKey)) return;
+        const cfg = BANNER_ADS[slotKey];
+        if (cfg?.type === 'promo' && Array.isArray(cfg.slides) && cfg.slides.length > 1) {
+          slotState[slotKey] = (slotState[slotKey] + 1) % cfg.slides.length;
+          renderSlot(slotKey);
+        }
+      });
+    }, 6500);
+  }
+
+  // =========================================================
   // Boot
   // =========================================================
   async function boot() {
     bindEvents();
+    initBannerAds();
     startClock();
     let hasBackend = false;
     try {
