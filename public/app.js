@@ -956,8 +956,168 @@
   }
 
   // =========================================================
-  // Live WebSocket Connection + REST Fallback
+  // Live WebSocket Connection + Direct Browser SignalR Fallback (GitHub Pages)
   // =========================================================
+  const SIGNALR_URL = 'wss://hbjodhpur.com:1001/bullion?user=Pride&auth=1&type=web';
+  const SIGNALR_USER = 'Pride';
+  const SIGNALR_RS = '\x1e';
+  const MAX_HISTORY_POINTS = 60;
+
+  function recordClientHistory(key, bidVal, askVal) {
+    const ask = toNum(askVal);
+    const bid = toNum(bidVal);
+    const val = ask ?? bid;
+    if (val === null) return;
+    if (!state.history[key]) state.history[key] = [];
+    const arr = state.history[key];
+    const now = Date.now();
+    const last = arr[arr.length - 1];
+    if (!last || last.v !== val || now - last.t >= 2500) {
+      arr.push({ t: now, v: val, bid, ask });
+      if (arr.length > MAX_HISTORY_POINTS) arr.shift();
+    }
+  }
+
+  async function decodeSignalRPayload(raw) {
+    if (raw == null) return null;
+    if (typeof raw === 'object') return raw;
+    if (typeof raw !== 'string') return null;
+    try {
+      const bin = atob(raw);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ds = new DecompressionStream('gzip');
+      const stream = new Blob([bytes]).stream().pipeThrough(ds);
+      const text = await new Response(stream).text();
+      return JSON.parse(text);
+    } catch {
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  function connectDirectSignalR() {
+    let ws;
+    let handshakeDone = false;
+    let pingTimer = null;
+    let msgQueue = Promise.resolve();
+
+    const cleanup = () => {
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
+    };
+
+    const handleFrame = async (part) => {
+      let msg;
+      try {
+        msg = JSON.parse(part);
+      } catch {
+        return;
+      }
+
+      if (!handshakeDone) {
+        handshakeDone = true;
+        if (msg.error) {
+          ws.close();
+          return;
+        }
+        state.meta.connectionStatus = 'connected';
+        renderStatus();
+        ws.send(
+          JSON.stringify({
+            type: 1,
+            target: 'client',
+            arguments: [SIGNALR_USER],
+            invocationId: '1',
+          }) + SIGNALR_RS
+        );
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 6 }) + SIGNALR_RS);
+          }
+        }, 15000);
+        return;
+      }
+
+      if (msg.type === 6) {
+        return; // SignalR ping
+      }
+
+      if (msg.type === 1 && Array.isArray(msg.arguments) && msg.arguments.length > 0) {
+        const parsed = await decodeSignalRPayload(msg.arguments[0]);
+        if (!parsed) return;
+
+        if (msg.target === 'workerPublish') {
+          const products = Array.isArray(parsed.products) ? parsed.products : [];
+          const refProduct = Array.isArray(parsed.refProduct) ? parsed.refProduct : [];
+          const refDetails = Array.isArray(parsed.refDetails) ? parsed.refDetails : [];
+
+          for (const ref of refProduct) {
+            if (ref?.symbol) recordClientHistory(`ref:${ref.symbol}`, ref.Bid, ref.Ask);
+          }
+          for (const prod of products) {
+            if (prod?.id != null) recordClientHistory(`prod:${prod.id}`, prod.bid, prod.ask);
+          }
+
+          state.meta.connectionStatus = 'connected';
+          state.meta.lastTickAt = new Date().toISOString();
+          state.meta.tickCount = (state.meta.tickCount || 0) + 1;
+
+          ingestRates({ products, refProduct, refDetails, history: state.history });
+        } else if (msg.target === 'workerPublishCoin') {
+          const coins = Array.isArray(parsed.products) ? parsed.products : [];
+          ingestCoins(coins);
+        } else if (msg.target === 'contactDetails') {
+          state.contact = Array.isArray(parsed) ? parsed[0] || null : parsed;
+          renderTopTicker();
+          renderHeroKpis();
+        } else if (msg.target === 'alertDetails') {
+          state.alerts = Array.isArray(parsed) ? parsed : [];
+          renderAlerts();
+        }
+      }
+    };
+
+    try {
+      state.meta.connectionStatus = 'connecting';
+      renderStatus();
+      ws = new WebSocket(SIGNALR_URL);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ protocol: 'json', version: 1 }) + SIGNALR_RS);
+      };
+
+      ws.onmessage = (evt) => {
+        const parts = String(evt.data || '')
+          .split(SIGNALR_RS)
+          .filter(Boolean);
+        for (const part of parts) {
+          msgQueue = msgQueue.then(() => handleFrame(part)).catch(() => {});
+        }
+      };
+
+      ws.onclose = () => {
+        cleanup();
+        state.meta.connectionStatus = 'reconnecting';
+        renderStatus();
+        setTimeout(connectDirectSignalR, 3000);
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    } catch {
+      state.meta.connectionStatus = 'reconnecting';
+      renderStatus();
+      setTimeout(connectDirectSignalR, 3000);
+    }
+  }
+
   function connectWebSocket() {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${proto}//${window.location.host}/ws`;
@@ -1150,16 +1310,23 @@
   async function boot() {
     bindEvents();
     startClock();
+    let hasBackend = false;
     try {
-      const res = await fetch('/api/snapshot');
-      if (res.ok) {
+      const res = await fetch('./api/snapshot');
+      if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
         const snap = await res.json();
         ingestSnapshot(snap);
+        hasBackend = true;
       }
     } catch {
-      // WebSocket will deliver snapshot
+      hasBackend = false;
     }
-    connectWebSocket();
+
+    if (hasBackend) {
+      connectWebSocket();
+    } else {
+      connectDirectSignalR();
+    }
   }
 
   boot();
